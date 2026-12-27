@@ -7,15 +7,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// VERSION CHECK — version de raha hai, update allowed
+// ===== VER.PHP — SIRF DOWNLOAD URL =====
 app.get('/live/ver.php', (req, res) => {
   res.set('Content-Type', 'text/plain');
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Cache-Control', 'no-cache');
-  res.send('1.53.0|0|https://freefirein.onrender.com/live/download');
+  res.send('https://freefirein.onrender.com/live/download');
 });
 
-// DOWNLOAD — 48MB file, chunks me (free tier safe)
+// ===== DOWNLOAD — 48MB FILE =====
 app.get('/live/download', (req, res) => {
   const size = 50331648;
   res.set('Content-Type', 'application/octet-stream');
@@ -43,15 +43,16 @@ app.get('/live/download.php', (req, res) => {
 app.get('/live/update.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('1.53.0'); });
 app.get('/live/patch.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('1.53.0'); });
 
-// LOGIN — ArjitFr, UID 10000001, VIP 10
+// ===== LOGIN =====
 app.get('/live/login.php', (req, res) => {
   res.json({ status: 'ok', code: 0, uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10, token: 'TOKEN_10000001' });
 });
+
 app.post('/live/login.php', (req, res) => {
   res.json({ status: 'ok', code: 0, uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10, token: 'TOKEN_10000001' });
 });
 
-// BAaki sab endpoints
+// ===== NEWS / EVENTS / MATCH =====
 app.get('/live/news.php', (req, res) => res.json({ status: 'ok', code: 0, news: [] }));
 app.get('/live/events.php', (req, res) => res.json({ status: 'ok', code: 0, events: [] }));
 app.get('/live/match.php', (req, res) => res.json({ status: 'ok', code: 0, matchmaking: true }));
@@ -62,22 +63,25 @@ app.get('/live/notice.php', (req, res) => { res.set('Content-Type', 'text/plain'
 app.get('/live/maintenance.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('0'); });
 app.get('/live/status.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('1'); });
 
-// Fallback — jo bhi request aaye, jawab dega
+// ===== FALLBACK =====
 app.all('/live/*', (req, res) => {
   console.log('FALLBACK:', req.method, req.originalUrl);
   res.set('Content-Type', 'text/plain');
   res.send('ok');
 });
 
-// Basic
+// ===== BASIC =====
 app.get('/health', (req, res) => res.json({ status: 'ok', server: 'FF Anniversary OB23' }));
 app.get('/', (req, res) => res.json({ status: 'ok', player: 'ArjitFr', uid: 10000001 }));
+
 app.post('/login', (req, res) => {
   res.json({ status: 'success', uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10, token: 'TOKEN_10000001' });
 });
+
 app.get('/event/list', (req, res) => {
   res.json({ status: 'success', events: [{ event_id: 303, name: '3rd Anniversary' }] });
 });
+
 app.get('/collection/list', (req, res) => {
   res.json({ status: 'success', collections: [
     { collection_id: 1, name: '3rd Anniversary Gold' },
@@ -87,5 +91,6 @@ app.get('/collection/list', (req, res) => {
   ]});
 });
 
+// ===== START =====
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => console.log('FF Anniversary server on ' + PORT));
