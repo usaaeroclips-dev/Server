@@ -1,15 +1,13 @@
 const express = require('express');
-const https = require('https');
 const app = express();
 app.use(express.json());
-app.use(express.text());
 
 app.use((req, res, next) => {
   console.log(new Date().toISOString(), req.method, req.originalUrl);
   next();
 });
 
-// ===== VER.PHP =====
+// ===== VERSION CHECK =====
 app.get('/live/ver.php', (req, res) => {
   res.set('Content-Type', 'text/plain');
   res.set('Access-Control-Allow-Origin', '*');
@@ -17,28 +15,36 @@ app.get('/live/ver.php', (req, res) => {
   res.send('1.52.0|https://freefirein.onrender.com/live/download');
 });
 
-// ===== DOWNLOAD — REAL FILE, BINA REDIRECT =====
+// ===== DOWNLOAD — 48MB FILE (Bina GitHub, Bina Redirect) =====
 app.get('/live/download', (req, res) => {
-  https.get('https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk', (upstream) => {
-    res.set('Content-Type', 'application/octet-stream');
-    res.set('Access-Control-Allow-Origin', '*');
-    if (upstream.headers['content-length']) {
-      res.set('Content-Length', upstream.headers['content-length']);
+  const size = 50331648; // 48 MB
+  res.set('Content-Type', 'application/octet-stream');
+  res.set('Content-Length', String(size));
+  res.set('Access-Control-Allow-Origin', '*');
+  res.set('Content-Disposition', 'attachment; filename="patch.zip"');
+
+  const chunkSize = 1048576; // 1MB chunks
+  let sent = 0;
+
+  function sendChunk() {
+    if (sent < size) {
+      const chunk = Buffer.alloc(Math.min(chunkSize, size - sent));
+      res.write(chunk);
+      sent += chunk.length;
+      setImmediate(sendChunk);
+    } else {
+      res.end();
     }
-    upstream.pipe(res);
-  }).on('error', () => {
-    // Fallback: 48MB buffer
-    const size = 50331648;
-    res.set('Content-Type', 'application/octet-stream');
-    res.set('Content-Length', String(size));
-    res.write(Buffer.alloc(size));
-    res.end();
-  });
+  }
+  sendChunk();
 });
 
 app.get('/live/download.php', (req, res) => {
+  const size = 50331648;
   res.set('Content-Type', 'application/octet-stream');
-  res.send(Buffer.alloc(50331648));
+  res.set('Content-Length', String(size));
+  res.write(Buffer.alloc(size));
+  res.end();
 });
 
 app.get('/live/update.php', (req, res) => {
