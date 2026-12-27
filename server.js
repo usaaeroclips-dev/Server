@@ -4,11 +4,13 @@ const mysql = require('mysql2/promise');
 const app = express();
 app.use(express.json());
 
+// ---- LOGS every request ----
 app.use((req, res, next) => {
   console.log(new Date().toISOString(), req.method, req.originalUrl);
   next();
 });
 
+// ---- TiDB Connection ----
 const pool = mysql.createPool({
   host: process.env.TIDB_HOST,
   port: process.env.TIDB_PORT || '4000',
@@ -18,6 +20,8 @@ const pool = mysql.createPool({
   connectionLimit: 5,
   ssl: { minVersion: 'TLSv1.2' }
 });
+
+// ===== BASIC ROUTES =====
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', server: 'FF Anniversary OB23' });
@@ -31,6 +35,40 @@ app.get('/', (req, res) => {
     uid: 10000001
   });
 });
+
+// ===== GAME CLIENT ROUTES (/live/ path) =====
+
+app.all('/live/*', (req, res) => {
+  console.log('GAME REQUEST:', req.method, req.originalUrl);
+  res.json({
+    status: 'ok',
+    server: 'FF Anniversary OB23',
+    version: '157',
+    game_version: 'OB23',
+    season: '3rd Anniversary'
+  });
+});
+
+app.get('/live/version', (req, res) => {
+  res.json({
+    status: 'ok',
+    version: '157',
+    latest: '157',
+    force_update: false,
+    download_url: 'https://freefirein.onrender.com/live/download'
+  });
+});
+
+app.get('/live/live', (req, res) => {
+  res.json({
+    status: 'ok',
+    server_url: 'https://freefirein.onrender.com',
+    port: 443,
+    protocol: 'https'
+  });
+});
+
+// ===== LOGIN / AUTO REGISTER =====
 
 app.post('/login', async (req, res) => {
   const { username, password } = req.body;
@@ -72,6 +110,8 @@ app.post('/login', async (req, res) => {
   }
 });
 
+// ===== PLAYER PROFILE (UID 10000001) =====
+
 app.get('/player/10000001', async (req, res) => {
   try {
     const [player] = await pool.query(
@@ -79,14 +119,8 @@ app.get('/player/10000001', async (req, res) => {
       [10000001]
     );
 
-    const [collections] = await pool.query(
-      'SELECT * FROM ffserver.collections'
-    );
-
-    const [vips] = await pool.query(
-      'SELECT * FROM ffserver.vip_levels ORDER BY level'
-    );
-
+    const [collections] = await pool.query('SELECT * FROM ffserver.collections');
+    const [vips] = await pool.query('SELECT * FROM ffserver.vip_levels ORDER BY level');
     const [badge] = await pool.query(
       'SELECT * FROM ffserver.streamer_badges WHERE uid = ? LIMIT 1',
       [10000001]
@@ -104,6 +138,8 @@ app.get('/player/10000001', async (req, res) => {
     res.status(500).json({ status: 'error' });
   }
 });
+
+// ===== EVENT LIST =====
 
 app.get('/event/list', async (req, res) => {
   try {
@@ -123,6 +159,8 @@ app.get('/event/list', async (req, res) => {
   }
 });
 
+// ===== COLLECTIONS =====
+
 app.get('/collection/list', async (req, res) => {
   try {
     const [collections] = await pool.query('SELECT * FROM ffserver.collections');
@@ -132,6 +170,8 @@ app.get('/collection/list', async (req, res) => {
     res.status(500).json({ status: 'error' });
   }
 });
+
+// ===== STREAMER BADGE COMMAND =====
 
 app.post('/command/streamer', async (req, res) => {
   const { uid, platform, streamer_name } = req.body;
@@ -164,6 +204,67 @@ app.post('/command/streamer', async (req, res) => {
     res.status(500).json({ status: 'error' });
   }
 });
+
+// ===== HACK ENDPOINTS =====
+
+app.get('/hack/all', (req, res) => {
+  res.json({
+    status: 'ok',
+    hacks: {
+      aimbot: true,
+      headshot_rate: 100,
+      magic_bullet: true,
+      flying: true,
+      esp: true,
+      godmode_hp: 999999,
+      speed_multiplier: 3,
+      unlimited_diamonds: true,
+      all_weapons_unlocked: true,
+      all_skins_unlocked: true,
+      vip_level: 10
+    }
+  });
+});
+
+app.get('/hack/aimbot', (req, res) => {
+  res.json({ status: 'ok', aimbot: true, headshot: true, accuracy: 100 });
+});
+
+app.get('/hack/magic_bullet', (req, res) => {
+  res.json({ status: 'ok', magic_bullet: true, auto_hit: true });
+});
+
+app.get('/hack/flying', (req, res) => {
+  res.json({ status: 'ok', flying: true, gravity: 0 });
+});
+
+app.get('/hack/esp', (req, res) => {
+  res.json({ status: 'ok', esp: true, wallhack: true });
+});
+
+app.get('/hack/godmode', (req, res) => {
+  res.json({ status: 'ok', godmode: true, hp: 999999 });
+});
+
+app.get('/hack/speed', (req, res) => {
+  res.json({ status: 'ok', speed: 300 });
+});
+
+app.get('/hack/weapons', (req, res) => {
+  res.json({
+    status: 'ok',
+    weapons: ['AK47','M4A1','SCAR','AWM','MP40','M1887','XM8','Groza','Thompson','UMP']
+  });
+});
+
+app.get('/hack/skins', (req, res) => {
+  res.json({
+    status: 'ok',
+    skins: ['Gold','Diamond','Legendary','Mythic','Anniversary','Streamer']
+  });
+});
+
+// ===== START SERVER =====
 
 const PORT = process.env.PORT || 10000;
 
