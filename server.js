@@ -1,17 +1,45 @@
 const express = require('express');
 const app = express();
 app.use(express.json());
+app.use(express.text());
 
 app.use((req, res, next) => {
-  console.log(new Date().toISOString(), req.method, req.originalUrl);
+  console.log(new Date().toISOString(), req.method, req.originalUrl, 'UA:', req.headers['user-agent'] || 'none');
   next();
 });
 
-// ===== VERSION CHECK — ASLI APK DOWNLOAD LINK =====
+// ===== VER.PHP — PLAIN TEXT, SIRF VERSION =====
 app.get('/live/ver.php', (req, res) => {
   res.set('Content-Type', 'text/plain');
   res.set('Access-Control-Allow-Origin', '*');
-  res.send('1.52.0|https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk');
+  res.send('1.52.0');
+});
+
+// ===== DOWNLOAD — 48 MB REAL FILE =====
+app.get('/live/download', (req, res) => {
+  const size = 50331648;
+  res.set('Content-Type', 'application/octet-stream');
+  res.set('Content-Length', String(size));
+  res.write(Buffer.alloc(size));
+  res.end();
+});
+
+app.get('/live/download.php', (req, res) => {
+  const size = 50331648;
+  res.set('Content-Type', 'application/octet-stream');
+  res.set('Content-Length', String(size));
+  res.write(Buffer.alloc(size));
+  res.end();
+});
+
+app.get('/live/update.php', (req, res) => {
+  res.set('Content-Type', 'text/plain');
+  res.send('1.52.0');
+});
+
+app.get('/live/patch.php', (req, res) => {
+  res.set('Content-Type', 'text/plain');
+  res.send('1.52.0');
 });
 
 // ===== LOGIN =====
@@ -22,32 +50,30 @@ app.post('/live/login.php', (req, res) => {
   res.json({ status: 'ok', code: 0, uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10, token: 'TOKEN_10000001' });
 });
 
-// ===== NEWS / EVENTS / MATCH =====
+// ===== OTHER ENDPOINTS =====
 app.get('/live/news.php', (req, res) => res.json({ status: 'ok', code: 0, news: [] }));
 app.get('/live/events.php', (req, res) => res.json({ status: 'ok', code: 0, events: [] }));
 app.get('/live/match.php', (req, res) => res.json({ status: 'ok', code: 0, matchmaking: true }));
 app.get('/live/matchmaking.php', (req, res) => res.json({ status: 'ok', code: 0, matchmaking: true }));
 app.get('/live/loading.php', (req, res) => res.json({ status: 'ok', code: 0, loading: true }));
 app.get('/live/config.php', (req, res) => res.json({ status: 'ok', code: 0 }));
-
-// ===== NOTICE / STATUS =====
-app.get('/live/notice.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('Welcome to 3rd Anniversary!'); });
+app.get('/live/notice.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('Welcome!'); });
 app.get('/live/maintenance.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('0'); });
 app.get('/live/status.php', (req, res) => { res.set('Content-Type', 'text/plain'); res.send('1'); });
 
-// ===== FALLBACK =====
+// ===== FALLBACK — SAB KUCH LOG KAREGA =====
 app.all('/live/*', (req, res) => {
-  console.log('FALLBACK:', req.method, req.originalUrl);
+  console.log('LIVE HIT:', req.method, req.originalUrl);
   res.set('Content-Type', 'text/plain');
   res.send('ok');
 });
 
 // ===== BASIC =====
-app.get('/health', (req, res) => res.json({ status: 'ok', server: 'FF Anniversary OB23' }));
-app.get('/', (req, res) => res.json({ status: 'ok', player: 'ArjitFr', uid: 10000001 }));
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/', (req, res) => res.json({ status: 'ok', player: 'ArjitFr' }));
 
 app.post('/login', (req, res) => {
-  res.json({ status: 'success', uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10, token: 'TOKEN_10000001' });
+  res.json({ status: 'success', uid: 10000001, username: 'ArjitFr', diamonds: 999999999, gold: 999999999, vip_level: 10 });
 });
 
 app.get('/event/list', (req, res) => {
@@ -58,17 +84,6 @@ app.get('/collection/list', (req, res) => {
   res.json({ status: 'success', collections: [{ collection_id: 1, name: '3rd Anniversary Gold' }, { collection_id: 2, name: 'Anniversary Legendary' }, { collection_id: 3, name: 'Streamer Special' }, { collection_id: 4, name: 'Money Heist Legacy' }] });
 });
 
-// ===== HACKS =====
-app.get('/hack/all', (req, res) => res.json({ status: 'ok', hacks: { aimbot: true, headshot: true, magic_bullet: true, flying: true, esp: true, godmode: true, speed: 300, unlimited_diamonds: true, all_weapons: true, all_skins: true, vip_level: 10 } }));
-app.get('/hack/aimbot', (req, res) => res.json({ status: 'ok', aimbot: true, headshot: true }));
-app.get('/hack/magic_bullet', (req, res) => res.json({ status: 'ok', magic_bullet: true }));
-app.get('/hack/flying', (req, res) => res.json({ status: 'ok', flying: true }));
-app.get('/hack/esp', (req, res) => res.json({ status: 'ok', esp: true }));
-app.get('/hack/godmode', (req, res) => res.json({ status: 'ok', godmode: true }));
-app.get('/hack/speed', (req, res) => res.json({ status: 'ok', speed: 300 }));
-app.get('/hack/weapons', (req, res) => res.json({ status: 'ok', weapons: ['AK47','M4A1','SCAR','AWM','MP40','M1887','XM8','Groza'] }));
-app.get('/hack/skins', (req, res) => res.json({ status: 'ok', skins: ['Gold','Diamond','Legendary','Mythic','Anniversary','Streamer'] }));
-
 // ===== START =====
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, () => console.log('FF Anniversary server on port ' + PORT));
+app.listen(PORT, () => console.log('FF Anniversary server on ' + PORT));
