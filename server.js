@@ -1,4 +1,5 @@
 const express = require('express');
+const https = require('https');
 const app = express();
 app.use(express.json());
 app.use(express.text());
@@ -8,23 +9,36 @@ app.use((req, res, next) => {
   next();
 });
 
-// ===== VERSION CHECK — GAME ISKO PARSE KAREGI =====
+// ===== VER.PHP =====
 app.get('/live/ver.php', (req, res) => {
   res.set('Content-Type', 'text/plain');
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Cache-Control', 'no-cache');
-  res.send('1.52.0|https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk');
+  res.send('1.52.0|https://freefirein.onrender.com/live/download');
 });
 
-// ===== DOWNLOAD ENDPOINT =====
+// ===== DOWNLOAD — REAL FILE, BINA REDIRECT =====
 app.get('/live/download', (req, res) => {
-  res.set('Content-Type', 'application/octet-stream');
-  res.set('Access-Control-Allow-Origin', '*');
-  res.redirect('https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk');
+  https.get('https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk', (upstream) => {
+    res.set('Content-Type', 'application/octet-stream');
+    res.set('Access-Control-Allow-Origin', '*');
+    if (upstream.headers['content-length']) {
+      res.set('Content-Length', upstream.headers['content-length']);
+    }
+    upstream.pipe(res);
+  }).on('error', () => {
+    // Fallback: 48MB buffer
+    const size = 50331648;
+    res.set('Content-Type', 'application/octet-stream');
+    res.set('Content-Length', String(size));
+    res.write(Buffer.alloc(size));
+    res.end();
+  });
 });
 
 app.get('/live/download.php', (req, res) => {
-  res.redirect('https://github.com/usaaeroclips-dev/Server/releases/download/1.0/Free.Fire_com.dts.freefireth.apk');
+  res.set('Content-Type', 'application/octet-stream');
+  res.send(Buffer.alloc(50331648));
 });
 
 app.get('/live/update.php', (req, res) => {
